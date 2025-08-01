@@ -63,7 +63,7 @@ class CryptoTradingBot:
         """Setup command handlers"""
         app = self.application
 
-        # User commands
+        # User commands - Fixed: Pass self to access handler methods
         app.add_handler(CommandHandler("start", self.user_handler.start_command))
         app.add_handler(CommandHandler("portfolio", self.user_handler.portfolio_command))
 
@@ -81,8 +81,8 @@ class CryptoTradingBot:
         # Leaderboard
         app.add_handler(CommandHandler("leaderboard", self.leaderboard_handler.leaderboard_command))
 
-        # Help command
-        app.add_handler(CommandHandler("help", self.help_command))
+        # Help command - Fixed: Use lambda to bind self
+        app.add_handler(CommandHandler("help", lambda update, context: self.help_command(update, context)))
 
         logger.info("Command handlers registered")
 
@@ -160,7 +160,9 @@ Real prices, fake profits, real fun! 😄
         logger.info("Bot is running! Press Ctrl+C to stop.")
 
         try:
-            await asyncio.Event().wait()
+            # Use asyncio.Event().wait() instead of infinite loop
+            stop_event = asyncio.Event()
+            await stop_event.wait()
         except KeyboardInterrupt:
             logger.info("Shutting down bot...")
         finally:

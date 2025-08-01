@@ -72,29 +72,43 @@ class LeaderboardHandler:
     @rate_limit(5)
     async def leaderboard_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Show top 10 users ranked by net worth (balance + portfolio)"""
-        async with self.db.pool.acquire() as conn:
-            # Get top 10 users ranked by total net worth
-            rows = await conn.fetch('''
-                SELECT 
-                    u.username,
-                    u.balance,
-                    COALESCE(SUM(p.quantity * p.price_usd), 0) AS portfolio_value,
-                    (u.balance + COALESCE(SUM(p.quantity * p.price_usd), 0)) AS net_worth
-                FROM users u
-                LEFT JOIN portfolios p ON u.user_id = p.user_id
-                GROUP BY u.user_id
-                ORDER BY net_worth DESC
-                LIMIT 10;
-            ''')
+        try:
+            # Get all users with their portfolio values
+            leaderboard_data = []
+            
+            async with self.db.pool.acquire() as conn:
+                users = await conn.fetch('SELECT user_id, username, balance, portfolio FROM users ORDER BY balance DESC LIMIT 20')
+                
+                for user in users:
+                    user_id = user['user_id']
+                    username = user['username'] or f"User#{user_id}"
+                    balance = float(user['balance'])
+                    
+                    # Calculate portfolio value using portfolio manager
+                    total_value, _ = await self.portfolio_manager.calculate_portfolio_value(user_id)
+                    
+                    leaderboard_data.append({
+                        'username': username,
+                        'net_worth': total_value,
+                        'balance': balance
+                    })
+            
+            # Sort by net worth
+            leaderboard_data.sort(key=lambda x: x['net_worth'], reverse=True)
+            leaderboard_data = leaderboard_data[:10]  # Top 10
+            
+            if not leaderboard_data:
+                await update.message.reply_text("❌ Leaderboard is empty!")
+                return
 
-        if not rows:
-            await update.message.reply_text("❌ Leaderboard is empty!")
-            return
+            message = "🏆 *Top 10 Crypto Traders* 🏆\n\n"
+            for i, user_data in enumerate(leaderboard_data, 1):
+                net_worth = user_data['net_worth']
+                username = user_data['username']
+                message += f"{i}. {username} — ${net_worth:,.2f}\n"
 
-        message = "🏆 *Top 10 Crypto Traders* 🏆\n\n"
-        for i, row in enumerate(rows, 1):
-            username = row["username"] or f"User#{i}"
-            net_worth = float(row["net_worth"] or 0)
-            message += f"{i}. {username} — ${net_worth:,.2f}\n"
-
-        await update.message.reply_text(message, parse_mode="Markdown")
+            await update.message.reply_text(message, parse_mode="Markdown")
+            
+        except Exception as e:
+            logger.error(f"Error in leaderboard_command: {e}")
+            await update.message.reply_text("❌ Error fetching leaderboard. Please try again later.")

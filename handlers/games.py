@@ -38,75 +38,18 @@ class GamesHandler:
             return
         
         user_id = update.effective_user.id
-        success, message, payout = await self.game_engine.coin_flip(user_id, bet_amount)
         
-        await update.message.reply_text(message)
-        if success and payout > 0:
-            # Track consecutive wins for missions
-            if hasattr(self, 'missions_handler'):
-                await self.missions_handler.update_mission_progress(user_id, 'coinflip_wins', 1)
-        
-        return success, message, payout
-
-    @rate_limit(3)
-    async def slots_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Handle /slots command"""
-        if len(context.args) != 1:
-            await update.message.reply_text(
-                "📖 Usage: /slots <amount>\n"
-                f"Example: /slots 50\n\n"
-                f"Min bet: ${Config.MIN_BET}, Max bet: ${Config.MAX_BET}\n\n"
-                "💎💎💎 = x50 (JACKPOT!)\n"
-                "🎰🎰🎰 = x25 (MEGA WIN!)\n"
-                "3 of a kind = x10\n"
-                "2 matching = x2"
-            )
-            return
+        # Ensure user exists
+        user = await self.db.get_user(user_id)
+        if not user:
+            await self.db.create_user(user_id, update.effective_user.username)
         
         try:
-            bet_amount = float(context.args[0])
-        except ValueError:
-            await update.message.reply_text("❌ Invalid amount! Please enter a number.")
-            return
-        
-        if bet_amount < Config.MIN_BET or bet_amount > Config.MAX_BET:
-            await update.message.reply_text(f"❌ Bet must be between ${Config.MIN_BET} and ${Config.MAX_BET}")
-            return
-        
-        user_id = update.effective_user.id
-        success, message, payout = await self.game_engine.slot_machine(user_id, bet_amount)
-        
-        await update.message.reply_text(message)
-    
-    @rate_limit(3)
-    async def roll_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Handle /roll command"""
-        if len(context.args) != 1:
-            await update.message.reply_text(
-                "📖 Usage: /roll <amount>\n"
-                f"Example: /roll 200\n\n"
-                f"Min bet: ${Config.MIN_BET}, Max bet: ${Config.MAX_BET}\n\n"
-                "🎲 Payouts:\n"
-                "95-100: x5 (LEGENDARY!)\n"
-                "80-94: x2 (WIN!)\n"
-                "1-79: Lose 💀"
-            )
-            return
-        
-        try:
-            bet_amount = float(context.args[0])
-        except ValueError:
-            await update.message.reply_text("❌ Invalid amount! Please enter a number.")
-            return
-        
-        if bet_amount < Config.MIN_BET or bet_amount > Config.MAX_BET:
-            await update.message.reply_text(f"❌ Bet must be between ${Config.MIN_BET} and ${Config.MAX_BET}")
-            return
-        
-        user_id = update.effective_user.id
-        success, message, payout = await self.game_engine.dice_roll(user_id, bet_amount)
-        
-        await update.message.reply_text(message)
+            success, message, payout = await self.game_engine.dice_roll(user_id, bet_amount)
+            await update.message.reply_text(message)
+        except Exception as e:
+            logger.error(f"Error in roll_command: {e}")
+            await update.message.reply_text("❌ Error playing dice roll. Please try again.")
     
     @rate_limit(5)
     async def predict_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -139,11 +82,87 @@ class GamesHandler:
             await update.message.reply_text(f"❌ Bet must be between ${Config.MIN_BET} and ${Config.MAX_BET}")
             return
         
-        if not self.price_fetcher.is_supported(symbol):
-            await update.message.reply_text(f"❌ {symbol} is not supported!")
+        user_id = update.effective_user.id
+        
+        # Ensure user exists
+        user = await self.db.get_user(user_id)
+        if not user:
+            await self.db.create_user(user_id, update.effective_user.username)
+        
+        try:
+            success, message, payout = await self.game_engine.coin_flip(user_id, bet_amount)
+            await update.message.reply_text(message)
+        except Exception as e:
+            logger.error(f"Error in coinflip_command: {e}")
+            await update.message.reply_text("❌ Error playing coin flip. Please try again.")
+
+    @rate_limit(3)
+    async def slots_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle /slots command"""
+        if len(context.args) != 1:
+            await update.message.reply_text(
+                "📖 Usage: /slots <amount>\n"
+                f"Example: /slots 50\n\n"
+                f"Min bet: ${Config.MIN_BET}, Max bet: ${Config.MAX_BET}\n\n"
+                "💎💎💎 = x50 (JACKPOT!)\n"
+                "🎰🎰🎰 = x25 (MEGA WIN!)\n"
+                "3 of a kind = x10\n"
+                "2 matching = x2"
+            )
+            return
+        
+        try:
+            bet_amount = float(context.args[0])
+        except ValueError:
+            await update.message.reply_text("❌ Invalid amount! Please enter a number.")
+            return
+        
+        if bet_amount < Config.MIN_BET or bet_amount > Config.MAX_BET:
+            await update.message.reply_text(f"❌ Bet must be between ${Config.MIN_BET} and ${Config.MAX_BET}")
             return
         
         user_id = update.effective_user.id
-        success, message = await self.game_engine.create_prediction(user_id, symbol, direction, bet_amount)
+        
+        # Ensure user exists
+        user = await self.db.get_user(user_id)
+        if not user:
+            await self.db.create_user(user_id, update.effective_user.username)
+        
+        try:
+            success, message, payout = await self.game_engine.slot_machine(user_id, bet_amount)
+            await update.message.reply_text(message)
+        except Exception as e:
+            logger.error(f"Error in slots_command: {e}")
+            await update.message.reply_text("❌ Error playing slots. Please try again.")
+    
+    @rate_limit(3)
+    async def roll_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle /roll command"""
+        if len(context.args) != 1:
+            await update.message.reply_text(
+                "📖 Usage: /roll <amount>\n"
+                f"Example: /roll 200\n\n"
+                f"Min bet: ${Config.MIN_BET}, Max bet: ${Config.MAX_BET}\n\n"
+                "🎲 Payouts:\n"
+                "95-100: x5 (LEGENDARY!)\n"
+                "80-94: x2 (WIN!)\n"
+                "1-79: Lose 💀"
+            )
+            return
+        
+        try:
+            bet_amount = float(context.args[0])
+        except ValueError:
+            await update.message.reply_text("❌ Invalid amount! Please enter a number.")
+            return
+        
+        if bet_amount < Config.MIN_BET or bet_amount > Config.MAX_BET:
+            await update.message.reply_text(f"❌ Bet must be between ${Config.MIN_BET} and ${Config.MAX_BET}")
+            return
+        
+        user_id = update.effective_user.id
+        success, message, payout = await self.game_engine.dice_roll(user_id, bet_amount)
         
         await update.message.reply_text(message)
+    
+    

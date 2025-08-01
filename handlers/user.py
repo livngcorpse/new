@@ -17,13 +17,14 @@ class UserHandler:
     
     async def start_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle /start command"""
-        user = update.effective_user
-        
-        # Create or get user
-        db_user = await self.db.get_user(user.id)
-        if not db_user:
-            await self.db.create_user(user.id, user.username)
-            message = f"""
+        try:
+            user = update.effective_user
+            
+            # Create or get user
+            db_user = await self.db.get_user(user.id)
+            if not db_user:
+                await self.db.create_user(user.id, user.username)
+                message = f"""
 🎉 Welcome to the Fake Crypto Trading World, {user.first_name}!
 
 💰 Starting balance: $10,000 (fake money)
@@ -43,49 +44,58 @@ class UserHandler:
 • /predict <CRYPTO> <up/down> <amount> - 10min prediction
 
 Remember: Losing money has never been this fun! 😄
-            """
-        else:
-            message = f"""
+                """
+            else:
+                message = f"""
 👋 Welcome back, {user.first_name}!
 
 💰 Current balance: ${float(db_user['balance']):,.2f}
 📊 Use /portfolio to see your holdings
 🎮 Ready to lose more fake money? Let's go!
-            """
-        
-        await update.message.reply_text(message)
+                """
+            
+            await update.message.reply_text(message)
+            
+        except Exception as e:
+            logger.error(f"Error in start_command: {e}")
+            await update.message.reply_text("❌ Error starting bot. Please try again.")
     
     @rate_limit(2)
     async def portfolio_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle /portfolio command"""
-        user_id = update.effective_user.id
-        user = await self.db.get_user(user_id)
-        
-        if not user:
-            await update.message.reply_text("❌ Please start with /start first!")
-            return
-        
-        total_value, portfolio_details = await self.portfolio_manager.calculate_portfolio_value(user_id)
-        
-        message = f"💼 **{update.effective_user.first_name}'s Portfolio**\n\n"
-        message += f"💵 Cash: ${float(user['balance']):,.2f}\n"
-        
-        if portfolio_details:
-            message += "\n📈 **Crypto Holdings:**\n"
-            crypto_total = 0
+        try:
+            user_id = update.effective_user.id
+            user = await self.db.get_user(user_id)
             
-            for symbol, details in portfolio_details.items():
-                change_emoji = "📈" if details['change_24h'] >= 0 else "📉"
-                message += f"{change_emoji} **{symbol}**: {details['amount']:.8f}\n"
-                message += f"   └ ${details['price']:,.2f} × {details['amount']:.8f} = ${details['value']:,.2f}\n"
-                message += f"   └ 24h: {details['change_24h']:+.2f}%\n"
-                crypto_total += details['value']
-        else:
-            message += "\n📈 **Crypto Holdings:** None\n"
-            crypto_total = 0
-        
-        message += f"\n💎 **Total Portfolio Value:** ${total_value:,.2f}\n"
-        message += f"📊 Cash: ${float(user['balance']):,.2f} | Crypto: ${crypto_total:,.2f}\n"
-        message += f"🏆 Total Trades: {user.get('total_trades', 0)}"
-        
-        await update.message.reply_text(message, parse_mode='Markdown')
+            if not user:
+                await update.message.reply_text("❌ Please start with /start first!")
+                return
+            
+            total_value, portfolio_details = await self.portfolio_manager.calculate_portfolio_value(user_id)
+            
+            message = f"💼 **{update.effective_user.first_name}'s Portfolio**\n\n"
+            message += f"💵 Cash: ${float(user['balance']):,.2f}\n"
+            
+            if portfolio_details:
+                message += "\n📈 **Crypto Holdings:**\n"
+                crypto_total = 0
+                
+                for symbol, details in portfolio_details.items():
+                    change_emoji = "📈" if details['change_24h'] >= 0 else "📉"
+                    message += f"{change_emoji} **{symbol}**: {details['amount']:.8f}\n"
+                    message += f"   └ ${details['price']:,.2f} × {details['amount']:.8f} = ${details['value']:,.2f}\n"
+                    message += f"   └ 24h: {details['change_24h']:+.2f}%\n"
+                    crypto_total += details['value']
+            else:
+                message += "\n📈 **Crypto Holdings:** None\n"
+                crypto_total = 0
+            
+            message += f"\n💎 **Total Portfolio Value:** ${total_value:,.2f}\n"
+            message += f"📊 Cash: ${float(user['balance']):,.2f} | Crypto: ${crypto_total:,.2f}\n"
+            message += f"🏆 Total Trades: {user.get('total_trades', 0)}"
+            
+            await update.message.reply_text(message, parse_mode='Markdown')
+            
+        except Exception as e:
+            logger.error(f"Error in portfolio_command: {e}")
+            await update.message.reply_text("❌ Error fetching portfolio. Please try again later.")
