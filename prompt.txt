@@ -1,0 +1,294 @@
+🧾 Prompt: Build a Telegram Bot That Simulates a Crypto Trading and Gambling World With Real-Time Prices and Fake Currency
+
+🎮 Concept Overview
+
+Design a Telegram bot that creates a simulated crypto trading world using real-time crypto prices but only fake in-game currency. Players can buy and sell crypto assets based on real prices, manage their portfolio, compete on leaderboards, and engage in gambling mini-games using fake money.
+
+This is a game and simulation tool, no real money is ever involved, and all balances are stored and managed within the bot.
+
+
+---
+
+⚙️ Core Features & Functionality
+
+1. 🧑‍💼 User Registration & Starting Balance
+
+On /start, the bot registers the user and gives them a fixed starting balance (e.g., $10,000 in fake money).
+
+User data is stored in a database:
+
+
+{
+  "user_id": 12345,
+  "balance": 10000,
+  "portfolio": {},
+  "total_value": 10000
+}
+
+2. 💸 Real-Time Price Fetching
+
+The bot fetches real-time cryptocurrency prices from a reliable API like CoinGecko or Binance.
+
+API is used to:
+
+Display current prices.
+
+Calculate purchase/sale amounts.
+
+Update user portfolio value.
+
+
+
+Example API call:
+
+GET https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd
+
+3. 📈 Buying and Selling Crypto (Fake)
+
+Users can trade with commands like:
+
+/buy BTC 1000 → Buy $1000 worth of BTC
+
+/sell BTC → Sell all BTC
+
+
+Bot calculates how much crypto to assign based on current price and stores it.
+
+Trades use snapshotted price to prevent exploiting rapid price updates.
+
+
+4. 💼 Portfolio Management
+
+/portfolio shows:
+
+Crypto holdings (e.g., BTC: 0.0143)
+
+Their USD equivalent at current price
+
+Remaining fake cash
+
+Total net worth
+
+
+Portfolio value is dynamic, recalculated using live prices.
+
+
+5. 🏆 Leaderboards
+
+/leaderboard command displays top users by net worth (fake money + crypto at live prices).
+
+Leaderboard updates hourly or in real-time.
+
+Includes stats like:
+
+Total trades
+
+Biggest gainers today
+
+Most diversified portfolios
+
+
+
+
+---
+
+🎲 Gambling & Prediction Games Using Fake Money
+
+Users can use their fake money in interactive games to win or lose currency.
+
+A. 🪙 Coin Flip
+
+Command: /coinflip 1000
+
+50% chance to double the bet, 50% chance to lose it.
+
+Visual feedback: “🪙 Flipping… It’s HEADS! You win $2000!”
+
+
+B. 🎰 Slot Machine
+
+Command: /slots 500
+
+Three-symbol slot system (emojis).
+
+Rewards:
+
+3 matches = x10 payout
+
+2 matches = x2 payout
+
+No matches = lose
+
+
+
+C. 🎯 Predict the Market
+
+Command: /predict BTC up 500
+
+User bets on whether a coin (e.g. BTC) goes up or down in next 10 minutes.
+
+After 10 minutes, compare price snapshot.
+
+Correct guess: win 2x, wrong guess: lose.
+
+
+D. 🎲 Dice Roll Game
+
+Command: /roll 100
+
+Roll a number between 1–100.
+
+Higher the number, higher the reward tier:
+
+95–100: x5
+
+80–94: x2
+
+1–79: lose
+
+
+
+
+---
+
+📆 Events & Missions
+
+Daily Missions:
+
+Examples:
+
+“Make 3 trades today”
+
+“Double your portfolio in 24h”
+
+“Win 3 coin flips in a row”
+
+
+Completing missions rewards users with bonus fake money or badges.
+
+
+Weekly Events:
+
+Challenges:
+
+"Start with $1000, make it $10k in 7 days"
+
+Top 10 get special titles (e.g., "Fake Whale")
+
+
+
+
+---
+
+🛠️ Tech Stack and Architecture
+
+🐍 Python + Telegram
+
+Use python-telegram-bot v20+ or aiogram v3 (async preferred)
+
+Async API fetching with aiohttp
+
+
+🗃️ Database
+
+PostgreSQL with asyncpg or SQLAlchemy async
+
+Tables:
+
+users – balance, portfolio, join date
+
+trades – trade history
+
+predictions – active prediction games
+
+leaderboard – cached rankings
+
+logs – game and trading logs
+
+
+
+🌐 API Integration
+
+CoinGecko or Binance public endpoints
+
+Cache prices every 15 seconds per coin to prevent rate limiting
+
+
+
+---
+
+🔐 Security & Anti-Abuse Measures
+
+Prevent command spamming (rate limit using Redis or cooldowns).
+
+Cache real-time prices for each user interaction to avoid timing exploits.
+
+Ensure all gambling and trade results are server-side validated.
+
+
+
+---
+
+🧪 Testing & Debug Mode
+
+Debug-only mode with /setbalance, /mockprice BTC 10000 for testing.
+
+Logging enabled for all trades and bets.
+
+
+
+---
+
+🧠 Bot Personality
+
+Add humorous or sarcastic responses:
+
+“You just bought the top. Bravo, investor of the year.”
+
+“Losing money has never been this fun.”
+
+“Remember: this is fake money. But your regret? That’s real.”
+
+
+
+
+---
+
+🗂️ Recommended Folder Structure
+
+fake_crypto_world_bot/
+│
+├── bot.py                      # Entry point
+├── config.py                   # API keys, settings
+├── handlers/
+│   ├── trading.py              # Buy/sell logic
+│   ├── games.py                # Coin flip, prediction
+│   ├── user.py                 # Start, portfolio
+│   └── leaderboard.py          # Rankings
+│
+├── services/
+│   ├── price_fetcher.py        # Real-time API calls
+│   ├── portfolio_manager.py    # Balance & trade tracking
+│   └── game_engine.py          # Gambling logic
+│
+├── db/
+│   ├── models.py               # SQLAlchemy or raw SQL
+│   └── database.py             # Init connection
+│
+├── utils/
+│   └── logger.py               # Trade/game logging
+│   └── decorators.py           # Cooldowns, checks
+│
+└── README.md
+
+
+---
+
+🔚 Final Objective
+
+> Build a fully playable Telegram bot where users simulate crypto trading using real market prices and gamble their fake money in various games — with persistent tracking, dynamic leaderboards, and sarcastic flavor text for a fun, competitive experience.
+
+
+
+
+---
