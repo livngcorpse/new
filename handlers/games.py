@@ -41,7 +41,7 @@ class GamesHandler:
         success, message, payout = await self.game_engine.coin_flip(user_id, bet_amount)
         
         await update.message.reply_text(message)
-        if win:
+        if success and payout > 0:
             # Track consecutive wins for missions
             if hasattr(self, 'missions_handler'):
                 await self.missions_handler.update_mission_progress(user_id, 'coinflip_wins', 1)

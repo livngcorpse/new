@@ -1,5 +1,8 @@
+import time  # Add this line
 from typing import Tuple, Optional
 from datetime import datetime, timedelta
+from telegram import Update
+from telegram.ext import ContextTypes
 from db.database import Database
 from utils.decorators import admin_required
 
